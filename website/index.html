@@ -29,7 +29,7 @@
         <span class="brand-name">原生启动台</span>
       </a>
       <nav class="nav-capsule" aria-label="主导航">
-        <a href="#preview" class="nav-link">在线体验</a>
+        <a href="#preview" class="nav-link">实机效果</a>
         <span class="nav-dot">•</span>
         <a href="#features" class="nav-link">核心特性</a>
         <span class="nav-dot">•</span>
@@ -96,55 +96,20 @@
       </div>
     </section>
 
-    <!-- 互动式启动台预览 -->
+    <!-- 实机运行预览 -->
     <section id="preview" class="preview-section">
       <div class="container">
         <div class="section-head">
-          <span class="section-kicker">INTERACTIVE PREVIEW</span>
-          <h2>直接在网页体验：即打即搜与拼音直达</h2>
-          <p>试试在下方搜索框输入 <code>wx</code>、<code>weixin</code>、<code>safari</code> 或点击文件夹与分页圆点</p>
+          <span class="section-kicker">REAL SCREENSHOT</span>
+          <h2>1:1 复刻原生质感，所见即所得</h2>
+          <p>macOS 实机全屏运行效果：桌面壁纸实时高斯模糊、原生图标缓存、经典文件夹与 Dock 栏无缝融合</p>
         </div>
 
-        <div class="mac-window">
-          <div class="mac-wallpaper">
-            <div class="launchpad-overlay">
-              <!-- 搜索栏 -->
-              <div class="lp-search-wrap">
-                <svg class="lp-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input id="lp-search" type="text" placeholder="搜索应用（支持中文、英文、全拼及首字母如 wx）" autocomplete="off" />
-                <button id="lp-clear" class="lp-clear-btn" aria-label="清除搜索" hidden>✕</button>
-              </div>
-
-              <!-- 网格展示区 -->
-              <div id="lp-grid" class="lp-grid"></div>
-
-              <!-- 分页圆点 -->
-              <div id="lp-dots" class="lp-dots">
-                <button class="lp-dot active" data-page="0" aria-label="第 1 页"></button>
-                <button class="lp-dot" data-page="1" aria-label="第 2 页"></button>
-              </div>
-
-              <!-- 文件夹弹窗 -->
-              <div id="lp-folder-modal" class="lp-folder-modal" hidden>
-                <div class="lp-folder-backdrop"></div>
-                <div class="lp-folder-card">
-                  <div class="lp-folder-title">实用工具</div>
-                  <div id="lp-folder-grid" class="lp-folder-grid"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 底部 Dock 栏示意 -->
-            <div class="mac-dock" aria-hidden="true">
-              <div class="dock-item dock-finder"></div>
-              <div class="dock-item dock-launchpad" title="启动台">
-                <img src="/favicon.svg" alt="" />
-              </div>
-              <div class="dock-item dock-safari"></div>
-              <div class="dock-item dock-term"></div>
-              <div class="dock-sep"></div>
-              <div class="dock-item dock-trash"></div>
-            </div>
+        <div class="mac-window real-shot-frame">
+          <img src="/preview-real.jpg" alt="原生启动台在 macOS 上的真实全屏运行截图" class="real-shot-img" />
+          <div class="real-shot-caption">
+            <span class="caption-dot"></span>
+            <span>实机运行截图 · 纯 Swift + AppKit 原生渲染 · 支持即打即搜与拼音首字母直达</span>
           </div>
         </div>
       </div>

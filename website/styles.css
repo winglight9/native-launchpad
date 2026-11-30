@@ -352,16 +352,53 @@ code {
   font-size: 15.5px;
 }
 
-/* 互动式 Launchpad 窗口 */
+/* 实机运行截图展示框 */
 .preview-section {
   padding: 36px 0 84px;
 }
 
 .mac-window {
-  border-radius: 26px;
+  border-radius: 24px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65);
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.real-shot-frame {
+  position: relative;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.real-shot-frame:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 44px 100px rgba(0, 0, 0, 0.78);
+}
+
+.real-shot-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.real-shot-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: rgba(9, 13, 22, 0.78);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.caption-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
 }
 
 .mac-wallpaper {
