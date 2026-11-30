@@ -1,0 +1,28 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="256" y1="48" x2="256" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EDF0F5"/>
+      <stop offset="55%" stop-color="#C7CCD6"/>
+      <stop offset="100%" stop-color="#ADB4C2"/>
+    </linearGradient>
+    <filter id="shadow" x="28" y="34" width="456" height="456" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="50" y="50" width="412" height="412" rx="92" fill="url(#bg)"/>
+    <rect x="51.5" y="51.5" width="409" height="409" rx="90.5" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="3"/>
+  </g>
+  <!-- 3x3 classic tiles -->
+  <rect x="110" y="110" width="84" height="84" rx="20" fill="#FC6B5C"/>
+  <rect x="214" y="110" width="84" height="84" rx="20" fill="#FCC738"/>
+  <rect x="318" y="110" width="84" height="84" rx="20" fill="#61DB7A"/>
+
+  <rect x="110" y="214" width="84" height="84" rx="20" fill="#57C2FC"/>
+  <rect x="214" y="214" width="84" height="84" rx="20" fill="#F9FAFC"/>
+  <rect x="318" y="214" width="84" height="84" rx="20" fill="#C270FA"/>
+
+  <rect x="110" y="318" width="84" height="84" rx="20" fill="#FF8C42"/>
+  <rect x="214" y="318" width="84" height="84" rx="20" fill="#3B82F6"/>
+  <rect x="318" y="318" width="84" height="84" rx="20" fill="#EC4899"/>
+</svg>

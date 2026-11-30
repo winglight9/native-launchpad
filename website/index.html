@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>原生启动台 (Native Launchpad) — 找回 macOS 经典全屏启动台</title>
+  <meta name="description" content="1:1 复刻 macOS 经典全屏启动台，适用于 macOS 14+、macOS 26 Tahoe 与 macOS 27 Golden Gate。支持拼音首字母搜索、触控板平滑翻页、文件夹管理与全局快捷键，开源免费。" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:title" content="原生启动台 — 找回你熟悉的 macOS 启动台体验" />
+  <meta property="og:description" content="纯 Swift 原生打造，1:1 复刻经典 Launchpad，支持即打即搜与拼音首字母匹配，仅 1.4 MB，开源免费。" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="glow glow-3"></div>
+  </div>
+
+  <!-- 顶部浮动导航栏 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="brand">
+        <img src="/favicon.svg" alt="原生启动台图标" class="brand-icon" />
+        <span class="brand-name">原生启动台</span>
+      </a>
+      <nav class="nav-capsule" aria-label="主导航">
+        <a href="#preview" class="nav-link">在线体验</a>
+        <span class="nav-dot">•</span>
+        <a href="#features" class="nav-link">核心特性</a>
+        <span class="nav-dot">•</span>
+        <a href="#install" class="nav-link">安装指南</a>
+        <span class="nav-dot">•</span>
+        <a href="#faq" class="nav-link">常见问题</a>
+      </nav>
+      <div class="header-actions">
+        <a href="https://github.com/winglight9/native-launchpad" target="_blank" rel="noopener" class="gh-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero 首屏 -->
+    <section class="hero">
+      <div class="container">
+        <div class="status-badge">
+          <span class="pulse-dot"></span>
+          <span>已适配 macOS 26 / 27 · 纯 Swift 原生 · 仅 1.4 MB</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="title-line">找回你熟悉的</span>
+          <span class="title-line">
+            启动台
+            <span class="hero-inline-icon" title="Native Launchpad">
+              <img src="/favicon.svg" alt="" />
+            </span>
+            体验
+          </span>
+        </h1>
+
+        <p class="hero-subtitle">1:1 复刻 macOS 经典全屏启动台，适用于 macOS 14+ 及新一代 macOS</p>
+
+        <p class="hero-desc">
+          Spotlight 很好，但我同样需要启动台——<br />
+          那是独属于我的肌肉记忆，也承载着清晰的应用秩序与桌面仪式感。<br />
+          <strong class="hero-highlight">纯 Swift + AppKit 原生打造，轻量、零订阅、完全开源。</strong>
+        </p>
+
+        <div class="cta-group">
+          <a href="https://github.com/winglight9/native-launchpad/releases/latest/download/Launchpad-1.0.0-macOS.dmg" class="btn-primary">
+            <span>立即下载 DMG</span>
+            <span class="btn-badge">v1.0.0</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </a>
+          <a href="https://github.com/winglight9/native-launchpad" target="_blank" rel="noopener" class="btn-secondary">
+            <span>查看源码与说明</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+          </a>
+        </div>
+
+        <p class="version-meta">
+          <span>系统要求：macOS 14.0+ (含 macOS 26 / 27)</span>
+          <span>·</span>
+          <span>Apple Silicon & Intel 通用</span>
+          <span>·</span>
+          <a href="https://github.com/winglight9/native-launchpad/releases/tag/v1.0.0" target="_blank" rel="noopener">发布日志 v1.0.0</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- 互动式启动台预览 -->
+    <section id="preview" class="preview-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">INTERACTIVE PREVIEW</span>
+          <h2>直接在网页体验：即打即搜与拼音直达</h2>
+          <p>试试在下方搜索框输入 <code>wx</code>、<code>weixin</code>、<code>safari</code> 或点击文件夹与分页圆点</p>
+        </div>
+
+        <div class="mac-window">
+          <div class="mac-wallpaper">
+            <div class="launchpad-overlay">
+              <!-- 搜索栏 -->
+              <div class="lp-search-wrap">
+                <svg class="lp-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="lp-search" type="text" placeholder="搜索应用（支持中文、英文、全拼及首字母如 wx）" autocomplete="off" />
+                <button id="lp-clear" class="lp-clear-btn" aria-label="清除搜索" hidden>✕</button>
+              </div>
+
+              <!-- 网格展示区 -->
+              <div id="lp-grid" class="lp-grid"></div>
+
+              <!-- 分页圆点 -->
+              <div id="lp-dots" class="lp-dots">
+                <button class="lp-dot active" data-page="0" aria-label="第 1 页"></button>
+                <button class="lp-dot" data-page="1" aria-label="第 2 页"></button>
+              </div>
+
+              <!-- 文件夹弹窗 -->
+              <div id="lp-folder-modal" class="lp-folder-modal" hidden>
+                <div class="lp-folder-backdrop"></div>
+                <div class="lp-folder-card">
+                  <div class="lp-folder-title">实用工具</div>
+                  <div id="lp-folder-grid" class="lp-folder-grid"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 底部 Dock 栏示意 -->
+            <div class="mac-dock" aria-hidden="true">
+              <div class="dock-item dock-finder"></div>
+              <div class="dock-item dock-launchpad" title="启动台">
+                <img src="/favicon.svg" alt="" />
+              </div>
+              <div class="dock-item dock-safari"></div>
+              <div class="dock-item dock-term"></div>
+              <div class="dock-sep"></div>
+              <div class="dock-item dock-trash"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心特性 Bento Grid -->
+    <section id="features" class="features-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">WHY NATIVE LAUNCHPAD</span>
+          <h2>原汁原味，每一处细节都忠于直觉</h2>
+          <p>没有臃肿的 Electron 壳，没有付费墙，纯 Swift 原生构建带来毫秒级呼出体验</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide">
+            <div class="bento-icon icon-blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <h3>1:1 经典全屏界面</h3>
+            <p>实时采样桌面壁纸并叠加高斯模糊与暗化，还原经典 7×5 分页网格与底部可点击分页圆点。支持在设置中自由调节行列数、图标缩放与背景暗度。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon icon-purple">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <h3>即打即搜 · 拼音直达</h3>
+            <p>呼出启动台后无需点击搜索框，直接打字即可过滤。内置中文转拼音引擎，支持全拼（<code>weixin</code>）与首字母（<code>wx</code>）秒速匹配。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon icon-green">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+            <h3>触控板平滑翻页</h3>
+            <p>双指左右轻扫实现跟手平滑翻页，配合方向键移动焦点、回车启动应用、<code>Esc</code> 逐层退出文件夹或关闭启动台。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon icon-amber">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3>拖拽整理与 3×3 文件夹</h3>
+            <p>长按图标或按住 <code>Option</code> 进入经典抖动编辑模式：自由拖拽排序、边缘悬停跨页、叠加合并成文件夹并支持内联重命名。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon icon-rose">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </div>
+            <h3>FSEvents 实时监听与卸载</h3>
+            <p>后台自动监听 <code>/Applications</code> 与 <code>/System/Applications</code> 目录变动，新装软件即刻出现；编辑模式下非系统应用一键移至废纸篓。</p>
+          </article>
+
+          <article class="bento-card bento-wide">
+            <div class="bento-icon icon-cyan">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 16h8"/></svg>
+            </div>
+            <h3>程序坞、全局快捷键与触发角</h3>
+            <p>支持将图标固定在 Dock 程序坞点击开关，也可绑定全局快捷键（默认 <code>⌥ Space</code>，可选 <code>⌃⌥ L</code>、<code>⌘⇧ L</code>、<code>F4</code>）或屏幕触发角（Hot Corner），怎么顺手怎么来。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 安装指南 -->
+    <section id="install" class="install-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">QUICK START</span>
+          <h2>三步完成安装，找回你的启动台</h2>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h3>下载 DMG 安装包</h3>
+            <p>获取最新的 <code>Launchpad-1.0.0-macOS.dmg</code>（仅 1.4 MB），双击打开磁盘镜像。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h3>拖入应用程序</h3>
+            <p>将镜像中的 <code>Launchpad.app</code> 拖入右侧 <code>Applications</code> 文件夹完成安装。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h3>固定到程序坞</h3>
+            <p>打开一次启动台后，将其图标拖到 Dock 程序坞固定，即可随时点击或按 <code>⌥ Space</code> 呼出。</p>
+          </div>
+        </div>
+
+        <div class="gatekeeper-box">
+          <div class="gatekeeper-info">
+            <h4>首次打开遇到“无法验证开发者”或“已损坏”提示？</h4>
+            <p>因开源个人项目未购买 Apple 付费公证证书，可在「系统设置 → 隐私与安全性」点击「仍要打开」，或在终端执行以下命令解除隔离属性：</p>
+          </div>
+          <div class="code-copy-bar">
+            <code id="quarantine-cmd">xattr -dr com.apple.quarantine /Applications/Launchpad.app</code>
+            <button id="copy-cmd-btn" class="copy-btn">复制命令</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="faq-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">FAQ</span>
+          <h2>常见问题</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>原生启动台是免费开源的吗？</summary>
+            <p>是的，完全免费且没有任何 Pro 功能锁或内购。完整源码托管在 <a href="https://github.com/winglight9/native-launchpad" target="_blank" rel="noopener">GitHub</a>，你可以随时下载、审计或自行用 <code>./scripts/build_dmg.sh</code> 从源码编译。</p>
+          </details>
+          <details class="faq-item">
+            <summary>支持哪些 macOS 版本和芯片？</summary>
+            <p>最低支持 macOS 14.0 (Sonoma)，针对移除了经典启动台的 macOS 26 (Tahoe) 与 macOS 27 (Golden Gate) 做了重点适配，同时支持 Apple Silicon (M1–M4) 与 Intel Mac。</p>
+          </details>
+          <details class="faq-item">
+            <summary>如何修改网格行列数、快捷键或隐藏 Dock 图标？</summary>
+            <p>点击菜单栏右上角的九宫格图标，或在启动台空白处点击鼠标右键，选择「启动台设置…」，即可自定义行列数、图标大小、背景暗化、全局快捷键、F4 键以及是否显示 Dock 图标。</p>
+          </details>
+          <details class="faq-item">
+            <summary>我的应用布局会保存吗？</summary>
+            <p>会的。你的分页排序、自定义文件夹结构与各项偏好设置会自动持久化保存在本地，并在安装/卸载新应用时自动增量同步。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <img src="/favicon.svg" alt="" class="footer-icon" />
+        <span>原生启动台 Native Launchpad · 为热爱经典 Mac 秩序的用户而作</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/winglight9/native-launchpad" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/winglight9/native-launchpad/releases" target="_blank" rel="noopener">所有版本下载</a>
+        <a href="https://github.com/winglight9/native-launchpad/issues" target="_blank" rel="noopener">问题反馈</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
