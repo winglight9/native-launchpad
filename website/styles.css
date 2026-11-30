@@ -658,6 +658,7 @@ code {
 .icon-amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
 .icon-rose { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
 .icon-cyan { background: rgba(6, 182, 212, 0.16); color: #22d3ee; }
+.icon-indigo { background: rgba(99, 102, 241, 0.18); color: #818cf8; }
 
 .bento-card h3 {
   font-size: 19px;
