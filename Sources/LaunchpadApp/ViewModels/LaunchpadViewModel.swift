@@ -30,6 +30,7 @@ public final class LaunchpadViewModel: ObservableObject {
     @Published public var selectedIndex: Int?
     @Published public var settings: LaunchpadSettings
     @Published public var pendingDeleteApp: AppItem?
+    @Published public var deleteErrorMessage: String?
     @Published public var pendingBatchDeleteApps: [AppItem] = []
     @Published public var showSettings: Bool = false
     public var lastEnteredJiggleAt: Date?
@@ -410,42 +411,45 @@ public final class LaunchpadViewModel: ObservableObject {
             pendingBatchDeleteApps = []
             return
         }
-        let urls = deletable.map { URL(fileURLWithPath: $0.path) }
-        NSWorkspace.shared.recycle(urls) { [weak self] recycled, error in
-            Task { @MainActor in
-                guard let self else { return }
-                if error == nil {
-                    for app in deletable {
-                        self.removeAppFromPages(path: app.path)
-                    }
-                    self.exitMultiSelectMode()
-                    self.saveLayout()
-                } else if !recycled.isEmpty {
-                    let recycledOrigPaths = Set(recycled.keys.map(\.path))
-                    for path in recycledOrigPaths {
-                        self.removeAppFromPages(path: path)
-                    }
-                    self.exitMultiSelectMode()
-                    self.saveLayout()
-                }
-                self.pendingBatchDeleteApps = []
+        let (recycledPaths, lastError) = trashURLs(deletable.map { URL(fileURLWithPath: $0.path) })
+        if !recycledPaths.isEmpty {
+            for path in recycledPaths {
+                removeAppFromPages(path: path)
             }
+            exitMultiSelectMode()
+            saveLayout()
         }
+        if let lastError, recycledPaths.count < deletable.count {
+            deleteErrorMessage = lastError.localizedDescription
+        }
+        pendingBatchDeleteApps = []
     }
 
     public func trashApp(_ app: AppItem) {
         guard !app.isSystemApp else { return }
         let url = URL(fileURLWithPath: app.path)
-        NSWorkspace.shared.recycle([url]) { [weak self] _, error in
-            Task { @MainActor in
-                guard let self else { return }
-                if error == nil {
-                    self.removeAppFromPages(path: app.path)
-                    self.saveLayout()
-                }
-                self.pendingDeleteApp = nil
+        let (recycledPaths, lastError) = trashURLs([url])
+        if !recycledPaths.isEmpty {
+            removeAppFromPages(path: app.path)
+            saveLayout()
+        } else if let lastError {
+            deleteErrorMessage = "无法将“\(app.name)”移到废纸篓：\(lastError.localizedDescription)"
+        }
+        pendingDeleteApp = nil
+    }
+
+    private func trashURLs(_ urls: [URL]) -> (recycledPaths: [String], lastError: Error?) {
+        var recycledPaths: [String] = []
+        var lastError: Error?
+        for url in urls {
+            do {
+                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                recycledPaths.append(url.path)
+            } catch {
+                lastError = error
             }
         }
+        return (recycledPaths, lastError)
     }
 
     public func moveAppOutOfFolder(folderId: UUID, app: AppItem) {

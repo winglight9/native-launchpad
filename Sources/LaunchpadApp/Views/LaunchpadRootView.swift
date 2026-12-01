@@ -219,6 +219,19 @@ struct LaunchpadRootView: View {
                     secondaryButton: .cancel(Text("取消"))
                 )
             }
+            .alert(
+                "删除失败",
+                isPresented: Binding(
+                    get: { viewModel.deleteErrorMessage != nil },
+                    set: { if !$0 { viewModel.deleteErrorMessage = nil } }
+                )
+            ) {
+                Button("好", role: .cancel) {
+                    viewModel.deleteErrorMessage = nil
+                }
+            } message: {
+                Text(viewModel.deleteErrorMessage ?? "")
+            }
         }
         .ignoresSafeArea()
     }
