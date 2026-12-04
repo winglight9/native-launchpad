@@ -7,7 +7,7 @@ struct PageGridView: View {
     let gridWidth: CGFloat
     let gridHeight: CGFloat
     @ObservedObject var viewModel: LaunchpadViewModel
-    @ObservedObject var iconCache: IconCache
+    let iconCache: IconCache
 
     var body: some View {
         let cols = viewModel.settings.columns
@@ -58,11 +58,12 @@ struct LaunchpadTileView: View {
     let iconSize: CGFloat
     let cellSize: CGSize
     @ObservedObject var viewModel: LaunchpadViewModel
-    @ObservedObject var iconCache: IconCache
+    let iconCache: IconCache
     let isSelected: Bool
 
     @State private var isHovered = false
     @State private var isPointerDown = false
+    @State private var pressedEntryId: String?
     @State private var isDraggingTile = false
     @State private var didFireLongPress = false
     @State private var longPressTask: Task<Void, Never>?
@@ -100,14 +101,14 @@ struct LaunchpadTileView: View {
             VStack(spacing: 6) {
                 ZStack {
                     iconContent
-                        .scaleEffect(isMergeTarget ? 1.14 : (isPointerDown ? 0.94 : (isHovered ? 1.04 : 1.0)))
+                        .scaleEffect(isMergeTarget ? 1.14 : ((isPointerDown && pressedEntryId == entry.id) ? 0.93 : (isHovered ? 1.04 : 1.0)))
                         .overlay(
                             RoundedRectangle(cornerRadius: iconSize * 0.24, style: .continuous)
                                 .strokeBorder(.white.opacity(isMergeTarget ? 0.85 : 0.0), lineWidth: 2.5)
                                 .padding(-6)
                         )
                         .animation(.easeOut(duration: 0.14), value: isHovered)
-                        .animation(.easeOut(duration: 0.1), value: isPointerDown)
+                        .animation(.easeOut(duration: 0.08), value: isPointerDown)
                         .animation(.spring(response: 0.22, dampingFraction: 0.78), value: isMergeTarget)
                         .overlay(alignment: .topTrailing) {
                             if viewModel.isMultiSelectMode, case .app = entry {
@@ -158,6 +159,7 @@ struct LaunchpadTileView: View {
                     .onChanged { value in
                         if !isPointerDown {
                             isPointerDown = true
+                            pressedEntryId = entry.id
                             isDraggingTile = false
                             didFireLongPress = false
                             longPressTask?.cancel()
@@ -165,6 +167,7 @@ struct LaunchpadTileView: View {
                                 try? await Task.sleep(for: .milliseconds(480))
                                 guard !Task.isCancelled,
                                       isPointerDown,
+                                      pressedEntryId == entry.id,
                                       !isDraggingTile,
                                       !viewModel.isMultiSelectMode else { return }
                                 didFireLongPress = true
@@ -191,18 +194,20 @@ struct LaunchpadTileView: View {
                             }
                         }
                     }
-                    .onEnded { _ in
+                    .onEnded { value in
                         longPressTask?.cancel()
                         longPressTask = nil
                         let wasDragging = isDraggingTile
                         let firedLongPress = didFireLongPress
+                        let releaseDist = hypot(value.translation.width, value.translation.height)
                         isPointerDown = false
+                        pressedEntryId = nil
                         isDraggingTile = false
                         didFireLongPress = false
 
                         if wasDragging {
                             viewModel.endDrag()
-                        } else if !firedLongPress {
+                        } else if !firedLongPress && releaseDist < max(cellSize.width, cellSize.height) * 0.6 {
                             handleTileTap()
                         }
                     }
@@ -259,6 +264,16 @@ struct LaunchpadTileView: View {
         .frame(width: cellSize.width, height: cellSize.height)
         .opacity(isBeingDragged ? 0.15 : 1.0)
         .modifier(JiggleEffect(isActive: isJigglingNow, seed: itemIndex))
+        .onChange(of: viewModel.activeDragSource) { _, source in
+            if source == nil {
+                longPressTask?.cancel()
+                longPressTask = nil
+                isPointerDown = false
+                pressedEntryId = nil
+                isDraggingTile = false
+                didFireLongPress = false
+            }
+        }
     }
 
     private func handleTileTap() {
@@ -302,22 +317,36 @@ struct JiggleEffect: ViewModifier {
     let isActive: Bool
     let seed: Int
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         if isActive {
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                let phaseOffset = Double(seed) * 1.17
-                let angle = sin(t * 24.0 + phaseOffset) * 1.05
-                let dy = cos(t * 24.0 + phaseOffset) * 0.35
-                content
-                    .rotationEffect(.degrees(angle))
-                    .offset(y: dy)
-            }
+            content.modifier(ActiveJiggleModifier(seed: seed))
         } else {
-            content
-                .rotationEffect(.degrees(0))
-                .offset(y: 0)
+            content.rotationEffect(.degrees(0))
         }
+    }
+}
+
+private struct ActiveJiggleModifier: ViewModifier {
+    let seed: Int
+    @State private var isWiggling = false
+
+    private var amplitude: Double {
+        seed.isMultiple(of: 2) ? 1.15 : -1.15
+    }
+
+    private var duration: Double {
+        0.125 + Double(seed % 5) * 0.008
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(isWiggling ? amplitude : -amplitude))
+            .onAppear {
+                withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) {
+                    isWiggling = true
+                }
+            }
     }
 }
 

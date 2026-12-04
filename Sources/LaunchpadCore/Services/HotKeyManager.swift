@@ -53,7 +53,7 @@ public final class HotKeyManager {
                 &hkID
             )
             if status == noErr && hkID.signature == HotKeyManager.hotKeySignature && (1...3).contains(hkID.id) {
-                Task { @MainActor in
+                MainActor.assumeIsolated {
                     HotKeyManager.shared.onTrigger?()
                 }
             }

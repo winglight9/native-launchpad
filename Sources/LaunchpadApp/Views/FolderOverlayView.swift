@@ -5,7 +5,7 @@ struct FolderOverlayView: View {
     let folder: FolderItem
     let containerSize: CGSize
     @ObservedObject var viewModel: LaunchpadViewModel
-    @ObservedObject var iconCache: IconCache
+    let iconCache: IconCache
 
     @State private var isEditingTitle = false
     @State private var draftTitle = ""
@@ -22,7 +22,7 @@ struct FolderOverlayView: View {
     var body: some View {
         ZStack {
             // Dimmed backdrop; tapping outside closes folder
-            Color.black.opacity(0.32)
+            Color.black.opacity(0.36)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -120,7 +120,7 @@ struct FolderOverlayView: View {
                 )
             }
         }
-        .transition(.opacity.combined(with: .scale(scale: 0.94)))
+        .transition(.scale(scale: 0.88).combined(with: .opacity))
     }
 
     private func commitTitle() {
@@ -134,10 +134,14 @@ private struct FolderAppItemView: View {
     let app: AppItem
     let index: Int
     @ObservedObject var viewModel: LaunchpadViewModel
-    @ObservedObject var iconCache: IconCache
+    let iconCache: IconCache
     let containerWidth: CGFloat
 
     @State private var isHovered = false
+    @State private var isPointerDown = false
+    @State private var isDraggingTile = false
+    @State private var didFireLongPress = false
+    @State private var longPressTask: Task<Void, Never>?
     private let iconSize: CGFloat = 76
 
     var body: some View {
@@ -145,8 +149,9 @@ private struct FolderAppItemView: View {
             ZStack(alignment: .topLeading) {
                 AppThumbnailImage(path: app.path, size: iconSize, iconCache: iconCache)
                     .shadow(color: .black.opacity(0.16), radius: 3, y: 1.5)
-                    .scaleEffect(isHovered ? 1.05 : 1.0)
+                    .scaleEffect(isPointerDown ? 0.93 : (isHovered ? 1.05 : 1.0))
                     .animation(.easeOut(duration: 0.14), value: isHovered)
+                    .animation(.easeOut(duration: 0.08), value: isPointerDown)
 
                 if viewModel.isJiggleMode && !app.isSystemApp {
                     DeleteBadgeButton {
@@ -181,35 +186,58 @@ private struct FolderAppItemView: View {
         .onHover { hovering in
             isHovered = hovering
         }
-        .onTapGesture {
-            if let t = viewModel.lastEnteredJiggleAt, Date().timeIntervalSince(t) < 0.45 {
-                return
-            }
-            if !viewModel.isJiggleMode {
-                viewModel.launch(app)
-            }
-        }
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.5, maximumDistance: 12)
-                .onEnded { _ in
-                    viewModel.enterJiggleMode()
-                }
-        )
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 8, coordinateSpace: .named("launchpad"))
+        .gesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .named("launchpad"))
                 .onChanged { value in
-                    if viewModel.activeDragSource == nil {
-                        viewModel.beginDrag(
-                            source: .folder(folderId: folder.id, appId: app.id),
-                            entry: .app(app),
-                            location: value.location
-                        )
-                    } else {
-                        viewModel.updateDrag(location: value.location, containerWidth: containerWidth)
+                    if !isPointerDown {
+                        isPointerDown = true
+                        isDraggingTile = false
+                        didFireLongPress = false
+                        longPressTask?.cancel()
+                        longPressTask = Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(480))
+                            guard !Task.isCancelled, isPointerDown, !isDraggingTile else { return }
+                            didFireLongPress = true
+                            viewModel.enterJiggleMode()
+                        }
+                    }
+
+                    let dist = hypot(value.translation.width, value.translation.height)
+                    if dist >= 8 {
+                        longPressTask?.cancel()
+                        longPressTask = nil
+                        if !isDraggingTile {
+                            isDraggingTile = true
+                            viewModel.beginDrag(
+                                source: .folder(folderId: folder.id, appId: app.id),
+                                entry: .app(app),
+                                location: value.location
+                            )
+                        } else {
+                            viewModel.updateDrag(location: value.location, containerWidth: containerWidth)
+                        }
                     }
                 }
-                .onEnded { _ in
-                    viewModel.endDrag()
+                .onEnded { value in
+                    longPressTask?.cancel()
+                    longPressTask = nil
+                    let wasDragging = isDraggingTile
+                    let firedLongPress = didFireLongPress
+                    let releaseDist = hypot(value.translation.width, value.translation.height)
+                    isPointerDown = false
+                    isDraggingTile = false
+                    didFireLongPress = false
+
+                    if wasDragging {
+                        viewModel.endDrag()
+                    } else if !firedLongPress && releaseDist < 68 {
+                        if let t = viewModel.lastEnteredJiggleAt, Date().timeIntervalSince(t) < 0.45 {
+                            return
+                        }
+                        if !viewModel.isJiggleMode {
+                            viewModel.launch(app)
+                        }
+                    }
                 }
         )
         .contextMenu {

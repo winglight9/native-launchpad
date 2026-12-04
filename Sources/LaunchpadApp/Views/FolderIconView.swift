@@ -4,7 +4,7 @@ import SwiftUI
 struct FolderIconView: View {
     let folder: FolderItem
     let size: CGFloat
-    @ObservedObject var iconCache: IconCache
+    let iconCache: IconCache
 
     private var previewApps: [AppItem] {
         Array(folder.apps.prefix(9))
@@ -18,15 +18,16 @@ struct FolderIconView: View {
 
         ZStack {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.black.opacity(0.18))
+                .fill(
+                    LinearGradient(
+                        colors: [.white.opacity(0.22), .white.opacity(0.11)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.white.opacity(0.08))
+                        .fill(.black.opacity(0.18))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

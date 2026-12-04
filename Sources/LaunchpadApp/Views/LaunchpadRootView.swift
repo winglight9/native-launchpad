@@ -5,7 +5,7 @@ import SwiftUI
 struct LaunchpadRootView: View {
     @ObservedObject var viewModel: LaunchpadViewModel
     @ObservedObject var wallpaperService: WallpaperService
-    @ObservedObject private var iconCache = IconCache.shared
+    private let iconCache = IconCache.shared
 
     var body: some View {
         GeometryReader { geo in
@@ -81,10 +81,13 @@ struct LaunchpadRootView: View {
                     if !viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         searchResultsView(gridWidth: gridWidth, gridHeight: gridHeight)
                     } else {
-                        pagedCarouselView(
+                        PagedCarouselView(
                             screenWidth: size.width,
                             gridWidth: gridWidth,
-                            gridHeight: gridHeight
+                            gridHeight: gridHeight,
+                            viewModel: viewModel,
+                            swipeState: viewModel.swipeState,
+                            iconCache: iconCache
                         )
                     }
 
@@ -101,9 +104,9 @@ struct LaunchpadRootView: View {
                         .frame(height: dockClearance + 12)
                 }
                 .frame(width: size.width, height: size.height, alignment: .top)
-                .blur(radius: viewModel.openFolder != nil ? 12 : 0)
-                .scaleEffect(viewModel.openFolder != nil ? 0.96 : 1.0)
-                .animation(.spring(response: 0.3, dampingFraction: 0.86), value: viewModel.openFolderId)
+                .scaleEffect(viewModel.openFolder != nil ? 0.94 : 1.0)
+                .opacity(viewModel.openFolder != nil ? 0.26 : 1.0)
+                .animation(.spring(response: 0.22, dampingFraction: 0.88), value: viewModel.openFolderId)
                 .alert(
                     "确定要删除这 \(viewModel.pendingBatchDeleteApps.count) 个应用吗？",
                     isPresented: Binding(
@@ -142,11 +145,10 @@ struct LaunchpadRootView: View {
                 }
 
                 // 4. Floating Drag Preview
-                if let draggedEntry = viewModel.activeDraggedEntry {
-                    dragPreview(entry: draggedEntry)
-                        .position(viewModel.dragLocation)
-                        .allowsHitTesting(false)
-                }
+                DragPreviewOverlayView(
+                    dragOverlayState: viewModel.dragOverlayState,
+                    iconCache: iconCache
+                )
 
                 // 5. Settings Panel
                 if viewModel.showSettings {
@@ -257,41 +259,13 @@ struct LaunchpadRootView: View {
             }
             Color.black.opacity(viewModel.settings.dimWallpaper)
         }
+        .drawingGroup(opaque: true)
         .ignoresSafeArea()
     }
 
     @ViewBuilder
-    private func pagedCarouselView(
-        screenWidth: CGFloat,
-        gridWidth: CGFloat,
-        gridHeight: CGFloat
-    ) -> some View {
-        let pageCount = max(1, viewModel.pages.count)
-        let offset = -CGFloat(viewModel.currentPage) * screenWidth + viewModel.swipeOffset
-
-        HStack(spacing: 0) {
-            ForEach(Array(viewModel.pages.enumerated()), id: \.element.id) { idx, page in
-                PageGridView(
-                    pageIndex: idx,
-                    entries: page.items,
-                    gridWidth: gridWidth,
-                    gridHeight: gridHeight,
-                    viewModel: viewModel,
-                    iconCache: iconCache
-                )
-                .frame(width: screenWidth, height: gridHeight, alignment: .top)
-            }
-        }
-        .frame(width: screenWidth * CGFloat(pageCount), height: gridHeight, alignment: .leading)
-        .offset(x: offset)
-        .frame(width: screenWidth, height: gridHeight, alignment: .leading)
-        .clipped()
-        .animation(.interactiveSpring(response: 0.34, dampingFraction: 0.86), value: viewModel.currentPage)
-    }
-
-    @ViewBuilder
     private func searchResultsView(gridWidth: CGFloat, gridHeight: CGFloat) -> some View {
-        let results = viewModel.searchResults
+        let results = viewModel.cachedSearchResults
         if results.isEmpty {
             VStack(spacing: 12) {
                 Spacer()
@@ -441,19 +415,65 @@ struct LaunchpadRootView: View {
         }
     }
 
-    @ViewBuilder
-    private func dragPreview(entry: LaunchpadEntry) -> some View {
-        let size: CGFloat = 92
-        Group {
-            switch entry {
-            case .app(let app):
-                AppThumbnailImage(path: app.path, size: size, iconCache: iconCache)
-            case .folder(let folder):
-                FolderIconView(folder: folder, size: size, iconCache: iconCache)
+}
+
+private struct PagedCarouselView: View {
+    let screenWidth: CGFloat
+    let gridWidth: CGFloat
+    let gridHeight: CGFloat
+    @ObservedObject var viewModel: LaunchpadViewModel
+    @ObservedObject var swipeState: LaunchpadSwipeState
+    let iconCache: IconCache
+
+    var body: some View {
+        let pageCount = max(1, viewModel.pages.count)
+        let offset = -CGFloat(viewModel.currentPage) * screenWidth + swipeState.offset
+
+        HStack(spacing: 0) {
+            ForEach(Array(viewModel.pages.enumerated()), id: \.element.id) { idx, page in
+                if abs(idx - viewModel.currentPage) <= 1 {
+                    PageGridView(
+                        pageIndex: idx,
+                        entries: page.items,
+                        gridWidth: gridWidth,
+                        gridHeight: gridHeight,
+                        viewModel: viewModel,
+                        iconCache: iconCache
+                    )
+                    .frame(width: screenWidth, height: gridHeight, alignment: .top)
+                } else {
+                    Color.clear
+                        .frame(width: screenWidth, height: gridHeight)
+                }
             }
         }
-        .scaleEffect(1.12)
-        .shadow(color: .black.opacity(0.28), radius: 8, y: 4)
+        .frame(width: screenWidth * CGFloat(pageCount), height: gridHeight, alignment: .leading)
+        .offset(x: offset)
+        .frame(width: screenWidth, height: gridHeight, alignment: .leading)
+        .clipped()
+    }
+}
+
+private struct DragPreviewOverlayView: View {
+    @ObservedObject var dragOverlayState: LaunchpadDragOverlayState
+    let iconCache: IconCache
+
+    var body: some View {
+        if let entry = dragOverlayState.draggedEntry {
+            let size: CGFloat = 92
+            Group {
+                switch entry {
+                case .app(let app):
+                    AppThumbnailImage(path: app.path, size: size, iconCache: iconCache)
+                case .folder(let folder):
+                    FolderIconView(folder: folder, size: size, iconCache: iconCache)
+                }
+            }
+            .scaleEffect(1.12)
+            .shadow(color: .black.opacity(0.28), radius: 8, y: 4)
+            .position(dragOverlayState.location)
+            .allowsHitTesting(false)
+        }
     }
 }
 
@@ -463,7 +483,7 @@ private struct SearchAppTileView: View {
     let cellSize: CGSize
     let isSelected: Bool
     @ObservedObject var viewModel: LaunchpadViewModel
-    @ObservedObject var iconCache: IconCache
+    let iconCache: IconCache
     @State private var isHovered = false
 
     var body: some View {

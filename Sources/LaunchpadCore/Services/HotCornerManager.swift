@@ -42,7 +42,7 @@ public final class HotCornerManager {
 
         guard corner != .none else { return }
 
-        let timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.025, repeats: true) { _ in
             Task { @MainActor in
                 HotCornerManager.shared.pollMouseLocation()
             }
@@ -76,7 +76,7 @@ public final class HotCornerManager {
 
         if Self.isPoint(loc, in: corner, of: screen.frame, threshold: 6) {
             if let entered = enteredCornerAt {
-                if Date().timeIntervalSince(entered) >= 0.12 {
+                if Date().timeIntervalSince(entered) >= 0.035 {
                     isArmed = false
                     enteredCornerAt = nil
                     onTrigger?()

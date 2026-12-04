@@ -10,19 +10,42 @@ public enum DragSource: Equatable {
 }
 
 @MainActor
+public final class LaunchpadSwipeState: ObservableObject {
+    @Published public var offset: CGFloat = 0
+
+    public init() {}
+}
+
+@MainActor
+public final class LaunchpadDragOverlayState: ObservableObject {
+    @Published public var location: CGPoint = .zero
+    @Published public var draggedEntry: LaunchpadEntry?
+
+    public init() {}
+}
+
+@MainActor
 public final class LaunchpadViewModel: ObservableObject {
-    @Published public var pages: [LaunchpadPage] = []
+    @Published public var pages: [LaunchpadPage] = [] {
+        didSet {
+            if !searchText.isEmpty {
+                rebuildSearchResults()
+            }
+        }
+    }
     @Published public var currentPage: Int = 0
     @Published public var searchText: String = "" {
         didSet {
+            rebuildSearchResults()
             if !searchText.isEmpty {
                 openFolderId = nil
-                selectedIndex = searchResults.isEmpty ? nil : 0
+                selectedIndex = cachedSearchResults.isEmpty ? nil : 0
             } else {
                 selectedIndex = nil
             }
         }
     }
+    @Published public private(set) var cachedSearchResults: [AppItem] = []
     @Published public var openFolderId: UUID?
     @Published public var isJiggleMode: Bool = false
     @Published public var isMultiSelectMode: Bool = false
@@ -35,25 +58,26 @@ public final class LaunchpadViewModel: ObservableObject {
     @Published public var showSettings: Bool = false
     public var lastEnteredJiggleAt: Date?
 
-    // Live trackpad swipe offset in points
-    @Published public var swipeOffset: CGFloat = 0
+    public let swipeState = LaunchpadSwipeState()
+    public let dragOverlayState = LaunchpadDragOverlayState()
     @Published public var dockBottomInset: CGFloat = 80
 
     // Drag & Drop state (global "launchpad" coordinate space)
     @Published public var activeDragSource: DragSource?
     @Published public var activeDraggedEntry: LaunchpadEntry?
-    @Published public var dragLocation: CGPoint = .zero
     @Published public var dragHoverTargetId: String?
     @Published public var dragHoverFolderMerge: Bool = false
     @Published public var isSearchFocused: Bool = false
 
     public var onDismiss: (() -> Void)?
+    public var onLaunchDismiss: (() -> Void)?
     public var onSettingsChanged: ((LaunchpadSettings) -> Void)?
 
     private let scanner: AppScanner
     private let layoutStore: LayoutStore
     private let iconCache: IconCache
     private var discoveredApps: [AppItem] = []
+    private var lastRefreshCheckAt: Date = .distantPast
 
     // Map entry id -> frame in "launchpad" coordinate space for folder hit-testing
     public var itemFrames: [String: CGRect] = [:]
@@ -65,6 +89,8 @@ public final class LaunchpadViewModel: ObservableObject {
     private var lastEdgeDirection: Int = 0
     private var mergeHoverTask: Task<Void, Never>?
     private var mergeCandidateId: String?
+    private var reorderTask: Task<Void, Never>?
+    private var pendingReorderSlot: Int?
 
     public init(
         scanner: AppScanner = AppScanner(),
@@ -111,13 +137,23 @@ public final class LaunchpadViewModel: ObservableObject {
     }
 
     public var searchResults: [AppItem] {
+        cachedSearchResults
+    }
+
+    private func rebuildSearchResults() {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return [] }
-        return allApps
+        guard !query.isEmpty else {
+            if !cachedSearchResults.isEmpty {
+                cachedSearchResults = []
+            }
+            return
+        }
+        let lowerQuery = query.lowercased()
+        cachedSearchResults = allApps
             .filter { PinyinHelper.matches(query: query, app: $0) }
             .sorted { a, b in
-                let aStarts = a.name.lowercased().hasPrefix(query.lowercased())
-                let bStarts = b.name.lowercased().hasPrefix(query.lowercased())
+                let aStarts = a.name.lowercased().hasPrefix(lowerQuery)
+                let bStarts = b.name.lowercased().hasPrefix(lowerQuery)
                 if aStarts != bStarts {
                     return aStarts
                 }
@@ -160,7 +196,12 @@ public final class LaunchpadViewModel: ObservableObject {
         iconCache.preload(paths: apps.map(\.path))
     }
 
-    public func refreshAppsIfChanged() {
+    public func refreshAppsIfChanged(force: Bool = false) {
+        let now = Date()
+        if !force && now.timeIntervalSince(lastRefreshCheckAt) < 15 {
+            return
+        }
+        lastRefreshCheckAt = now
         let scanner = self.scanner
         Task.detached(priority: .userInitiated) {
             let freshApps = scanner.scan()
@@ -221,7 +262,7 @@ public final class LaunchpadViewModel: ObservableObject {
     private func startWatchingApps() {
         scanner.startWatching { [weak self] in
             Task { @MainActor in
-                self?.refreshAppsIfChanged()
+                self?.refreshAppsIfChanged(force: true)
             }
         }
     }
@@ -246,15 +287,28 @@ public final class LaunchpadViewModel: ObservableObject {
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         NSWorkspace.shared.openApplication(at: url, configuration: config) { _, _ in }
-        onDismiss?()
+        (onLaunchDismiss ?? onDismiss)?()
+    }
+
+    public func resetTransientStateIfNeeded() {
+        if !searchText.isEmpty { searchText = "" }
+        if openFolderId != nil { openFolderId = nil }
+        if isJiggleMode { isJiggleMode = false }
+        if isMultiSelectMode { isMultiSelectMode = false }
+        if !selectedAppIds.isEmpty { selectedAppIds.removeAll() }
+        if !pendingBatchDeleteApps.isEmpty { pendingBatchDeleteApps = [] }
+        if selectedIndex != nil { selectedIndex = nil }
+        if showSettings { showSettings = false }
+        if pendingDeleteApp != nil { pendingDeleteApp = nil }
+        if swipeState.offset != 0 { swipeState.offset = 0 }
     }
 
     public func goToPage(_ index: Int) {
         guard !pages.isEmpty else { return }
         let clamped = min(max(0, index), pages.count - 1)
-        withAnimation(.interactiveSpring(response: 0.34, dampingFraction: 0.86)) {
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
             currentPage = clamped
-            swipeOffset = 0
+            swipeState.offset = 0
         }
         selectedIndex = nil
     }
@@ -491,12 +545,13 @@ public final class LaunchpadViewModel: ObservableObject {
         if activeDragSource == nil {
             activeDragSource = source
             activeDraggedEntry = entry
+            dragOverlayState.draggedEntry = entry
         }
         updateDrag(location: location, containerWidth: containerSize.width)
     }
 
     public func updateDrag(location: CGPoint, containerWidth: CGFloat) {
-        dragLocation = location
+        dragOverlayState.location = location
         let effectiveWidth = containerWidth > 0 ? containerWidth : containerSize.width
 
         if case .folder = activeDragSource {
@@ -506,8 +561,10 @@ public final class LaunchpadViewModel: ObservableObject {
                     removeAppFromFolder(folderId: folderId, appId: appId)
                     openFolderId = nil
                     activeDragSource = .page(pageIndex: currentPage, entryId: "app:\(app.id)")
-                    activeDraggedEntry = .app(app)
-                    insertEntry(.app(app), preferredPage: currentPage, at: nil)
+                    let updatedEntry = LaunchpadEntry.app(app)
+                    activeDraggedEntry = updatedEntry
+                    dragOverlayState.draggedEntry = updatedEntry
+                    insertEntry(updatedEntry, preferredPage: currentPage, at: nil)
                 }
             } else {
                 cancelMergeHover()
@@ -551,45 +608,42 @@ public final class LaunchpadViewModel: ObservableObject {
             y: gridRect.minY + (CGFloat(row) + 0.5) * cellH
         )
         let distToCenter = hypot(location.x - slotCenter.x, location.y - slotCenter.y)
-        let mergeRadius = min(cellW, cellH) * 0.24
+        let mergeRadius = min(cellW, cellH) * 0.36
 
         // Check folder merge dwell if hovering directly over another entry's center
         if pages.indices.contains(currentPage),
            slotIndex < pages[currentPage].items.count {
             let candidate = pages[currentPage].items[slotIndex]
             if candidate.id != draggedEntry.id,
-               case .app = draggedEntry,
-               distToCenter <= mergeRadius {
-                if mergeCandidateId != candidate.id {
-                    scheduleMergeHover(candidateId: candidate.id)
+               case .app = draggedEntry {
+                if distToCenter <= mergeRadius {
+                    cancelPendingReorder()
+                    if mergeCandidateId != candidate.id {
+                        scheduleMergeHover(candidateId: candidate.id)
+                    }
+                    return
+                } else {
+                    cancelMergeHover()
+                    scheduleReorder(to: slotIndex, entryId: draggedEntry.id)
+                    return
                 }
-                return
             }
         }
 
         cancelMergeHover()
-
-        // Live real-time reordering into the hovered grid slot
-        guard let currentLoc = findEntryPageAndIndex(id: draggedEntry.id) else { return }
-        let currentItemsCount = pages.indices.contains(currentPage) ? pages[currentPage].items.count : 0
-        let countAfterRemoval = currentLoc.page == currentPage ? max(0, currentItemsCount - 1) : currentItemsCount
-        let destIndex = min(slotIndex, countAfterRemoval)
-
-        if currentLoc.page != currentPage || currentLoc.index != destIndex {
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
-                removeEntryEverywhere(id: draggedEntry.id)
-                insertEntry(draggedEntry, preferredPage: currentPage, at: destIndex)
-            }
-        }
+        cancelPendingReorder()
+        performReorder(to: slotIndex, entryId: draggedEntry.id)
     }
 
     public func endDrag() {
         cancelEdgeFlip()
-        let pendingMergeTargetId = dragHoverFolderMerge ? dragHoverTargetId : nil
+        cancelPendingReorder()
+        let pendingMergeTargetId = dragHoverFolderMerge ? dragHoverTargetId : mergeCandidateId
         cancelMergeHover()
         defer {
             activeDragSource = nil
             activeDraggedEntry = nil
+            dragOverlayState.draggedEntry = nil
             dragHoverTargetId = nil
             dragHoverFolderMerge = false
         }
@@ -597,7 +651,7 @@ public final class LaunchpadViewModel: ObservableObject {
         guard let source = activeDragSource, let draggedEntry = activeDraggedEntry else { return }
 
         if case .folder(let folderId, let appId) = source {
-            reorderInsideFolder(folderId: folderId, appId: appId, location: dragLocation)
+            reorderInsideFolder(folderId: folderId, appId: appId, location: dragOverlayState.location)
             saveLayout()
             return
         }
@@ -629,11 +683,47 @@ public final class LaunchpadViewModel: ObservableObject {
         saveLayout()
     }
 
+    private func scheduleReorder(to slotIndex: Int, entryId: String) {
+        if pendingReorderSlot == slotIndex, reorderTask != nil {
+            return
+        }
+        cancelPendingReorder()
+        pendingReorderSlot = slotIndex
+        reorderTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(110))
+            guard !Task.isCancelled, self.pendingReorderSlot == slotIndex else { return }
+            self.pendingReorderSlot = nil
+            self.reorderTask = nil
+            self.performReorder(to: slotIndex, entryId: entryId)
+        }
+    }
+
+    private func cancelPendingReorder() {
+        reorderTask?.cancel()
+        reorderTask = nil
+        pendingReorderSlot = nil
+    }
+
+    private func performReorder(to slotIndex: Int, entryId: String) {
+        guard let draggedEntry = activeDraggedEntry, draggedEntry.id == entryId,
+              let currentLoc = findEntryPageAndIndex(id: entryId) else { return }
+        let currentItemsCount = pages.indices.contains(currentPage) ? pages[currentPage].items.count : 0
+        let countAfterRemoval = currentLoc.page == currentPage ? max(0, currentItemsCount - 1) : currentItemsCount
+        let destIndex = min(slotIndex, countAfterRemoval)
+
+        if currentLoc.page != currentPage || currentLoc.index != destIndex {
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
+                removeEntryEverywhere(id: entryId)
+                insertEntry(draggedEntry, preferredPage: currentPage, at: destIndex)
+            }
+        }
+    }
+
     private func scheduleMergeHover(candidateId: String) {
         cancelMergeHover()
         mergeCandidateId = candidateId
         mergeHoverTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(260))
+            try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled, self.mergeCandidateId == candidateId else { return }
             self.dragHoverTargetId = candidateId
             self.dragHoverFolderMerge = true

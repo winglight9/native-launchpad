@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(policy)
 
         self.windowController = LaunchpadWindowController(viewModel: vm)
+        WallpaperService.shared.preloadAllScreens()
 
         vm.onSettingsChanged = { [weak self] newSettings in
             guard let self else { return }
